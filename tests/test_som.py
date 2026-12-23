@@ -68,5 +68,14 @@ class TodasAsMelhorias(unittest.TestCase):
             self.assertAlmostEqual(g.flow.arrival_rate(), base * gain, msg=hour)
 
 
+
+class PrecoDoGestor(unittest.TestCase):
+    def test_manager_is_expensive_to_hire_and_train(self):
+        g = game.Game()
+        self.assertEqual(g.economy.hire_cost(5), 10000)
+        self.assertEqual([9000, 18000, 27000, 36000],
+                         [g.S["staffLevel"].__setitem__(5, n) or g.economy.train_cost(5) for n in (1, 2, 3, 4)])
+
+
 if __name__ == "__main__":
     unittest.main()

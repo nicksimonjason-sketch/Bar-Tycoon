@@ -27,7 +27,7 @@ STAFF_DESC = ["Atende clientes sozinho, sem você tocar",
               "Mantém o bar limpo automaticamente",
               "Produção artesanal mais rápida e valiosa",
               "Toca o bar sozinho: atende, limpa, repõe, produz, sobe preços (nunca baixa), resgata prêmios, investe e reabre o bar"]
-STAFF_HIRE = [600, 400, 450, 300, 900, 1500]
+STAFF_HIRE = [600, 400, 450, 300, 900, 10000]
 STAFF_SALARY = [120, 85, 90, 65, 160, 220]
 ST_BARTENDER, ST_WAITER, ST_CASHIER, ST_CLEANER, ST_BREWER, ST_MANAGER = range(6)
 UP_NAME = ["Mais lugares", "Som ambiente", "Letreiro neon", "Marketing", "Balcão profissional"]
