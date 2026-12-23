@@ -10,6 +10,11 @@
   const MODULES = ["catalog", "part", "customer", "characters", "salon", "customers",
                    "economy", "flow", "manager", "staff", "progress", "panels", "game"];
   const TAB_ORDER = ["estoque", "equipe", "melhorias", "producao", "metas", "concursos"];
+  // Celular: tela estreita ou dedo como ponteiro principal
+  const touchUi = () => window.matchMedia("(max-width:760px), (pointer:coarse)").matches;
+  // Celular em pé: abas viram uma gaveta que abre por cima do salão
+  const sheetUi = () => window.matchMedia("(max-width:760px) and (orientation:portrait)").matches;
+  let dayClosed = false, modalShownAt = 0;
   let py = null, lastTick = 0, modalAct = "", soundOn = true, audioCtx = null;
   let musicLevel = 0, musicPaused = false, autoModal = null;
   const playMusic = () => window.barMusic && window.barMusic(musicLevel, soundOn && !musicPaused);
@@ -60,10 +65,16 @@
     setTimeout(() => el.remove(), 950);
   }
   function showModal(title, body, btn, act) {
+    if (act === "next-day" && touchUi()) {   // no celular: sem tecla, basta tocar na tela
+      btn = (btn || "").replace(/\s*\(tecla N\)/, "");
+      body = (body || "").replace(/\n\n☀️ O botão\/tecla N[\s\S]*$/,
+        "\n\n☀️ Toque em qualquer lugar da tela para abrir o próximo dia.");
+    }
     $("modalTitle").textContent = title;
     $("modalBody").textContent = body;
     $("modalBtn").textContent = btn || "Continuar";
     modalAct = act || "";
+    modalShownAt = performance.now();
     $("modalBackdrop").classList.remove("hidden");
   }
 
@@ -108,6 +119,10 @@
       ? "Abrir o próximo dia (atalho: N)"
       : "Abrir o próximo dia (atalho: N) — só fica disponível após o fechamento do dia, às 2h";
     od.classList.toggle("ready", !!s.openDayEnabled);
+    dayClosed = !!s.openDayEnabled;
+    document.body.classList.toggle("day-closed", dayClosed);
+    if (dayClosed) $("openDayHint").textContent =
+      "☀️ Toque em qualquer lugar para " + s.openDayLabel.replace(/^☀️\s*/, "").toLowerCase();
     if (s.staffHtml !== lastStaff) { lastStaff = s.staffHtml; $("staffLayer").innerHTML = s.staffHtml; }
     if (s.sceneHtml !== null) $("sceneSlot").innerHTML = s.sceneHtml;
     if (s.panelHtml !== null) {
@@ -177,29 +192,106 @@
     }
   }
 
+  // Peças da versão de celular, montadas aqui para o index.html continuar igual
+  function installMobileUi() {
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "mobile.css";
+    document.head.appendChild(css);
+    const hint = document.createElement("div");
+    hint.className = "open-day-hint"; hint.id = "openDayHint"; hint.setAttribute("aria-hidden", "true");
+    $("barScene").appendChild(hint);
+    const close = document.createElement("button");
+    close.className = "sheet-close"; close.id = "sheetClose"; close.type = "button";
+    close.setAttribute("aria-label", "Fechar painel"); close.textContent = "✕ fechar";
+    $("tabPanel").after(close);
+    const card = document.querySelector("#tutorialBackdrop .tutorial-card");
+    const ol = card.querySelector("ol");
+    ol.classList.add("kbd-only");
+    const touchOl = document.createElement("ol");
+    touchOl.className = "touch-only";
+    touchOl.innerHTML =
+      "<li><b>Sirva rápido:</b> toque no balão do pedido ou no botão “Servir próximo”, lá embaixo. " +
+      "Os selos <b>1º 2º 3º</b> mostram quem está mais impaciente.</li>" +
+      "<li><b>Servir lote:</b> com a casa cheia, “Servir lote” atende os 3 mais urgentes de uma vez. " +
+      "Servir em sequência rápida cria <b>combo 🔥</b> e gorjeta extra.</li>" +
+      "<li><b>Não fique sem estoque:</b> quando aparecer o aviso vermelho, toque em “📦 Repor o que falta”. " +
+      "Se o caixa apertar, use o crédito de emergência na aba Estoque.</li>" +
+      "<li><b>Cresça:</b> as abas lá embaixo abrem Estoque, Equipe, Melhorias, Produção, Metas e Concursos. " +
+      "O <b>Gestor</b> ajusta preços e repõe estoque sozinho. Preço alto espanta cliente!</li>" +
+      "<li><b>Velocidade 1x–5x</b> acelera tudo, inclusive a entrada de clientes. O dia fecha às 2h: " +
+      "salários e aluguel saem no fechamento, e depois é só <b>tocar em qualquer lugar da tela</b> " +
+      "para abrir o próximo dia.</li>" +
+      "<li><b>Happy hour</b> (R$ 80) enche a casa por 2h de jogo.</li>";
+    ol.before(touchOl);
+    const tap = document.createElement("p");
+    tap.className = "touch-only tap-hint"; tap.textContent = "ou toque em qualquer lugar da tela";
+    $("tutorialBtn").after(tap);
+  }
+
   function bindUi() {
+    installMobileUi();
+    const speeds = [...document.querySelectorAll(".speed-btn")].map(b => +b.dataset.speed);
     document.querySelectorAll(".speed-btn").forEach(b =>
-      b.addEventListener("pointerdown", e => { e.preventDefault(); call("py_action", "speed", +b.dataset.speed); }));
+      b.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        let sp = +b.dataset.speed;
+        // no celular só aparece a velocidade atual: cada toque passa para a próxima (1x→2x→3x→5x→1x)
+        if (sheetUi() && b.classList.contains("active")) sp = speeds[(speeds.indexOf(sp) + 1) % speeds.length];
+        call("py_action", "speed", sp);
+      }));
     $("barPause").addEventListener("click", () => call("py_action", "pause", -1));
     $("barCleanBtn").addEventListener("pointerdown", e => { e.preventDefault(); call("py_action", "clean", -1); });
     $("barServeNext").addEventListener("pointerdown", e => { e.preventDefault(); call("py_action", "serve-next", -1); });
     $("barServeBatch").addEventListener("pointerdown", e => { e.preventDefault(); call("py_action", "serve-batch", -1); });
     document.querySelectorAll(".bar-tab").forEach(tab =>
-      tab.addEventListener("click", () => call("py_action", "tab", TAB_ORDER.indexOf(tab.dataset.tab))));
+      tab.addEventListener("click", () => {
+        if (sheetUi()) {   // tocar na aba aberta fecha a gaveta; outra aba abre
+          const open = document.body.classList.contains("sheet-open");
+          document.body.classList.toggle("sheet-open", !(open && tab.classList.contains("active")));
+        }
+        call("py_action", "tab", TAB_ORDER.indexOf(tab.dataset.tab));
+      }));
+    $("sheetClose").addEventListener("click", () => document.body.classList.remove("sheet-open"));
     // cliques gerados pelo Python (cena, painel, aviso) + segurar para repetir compra/preço
-    let holdTimer = null, holdInterval = null;
+    let holdTimer = null, holdInterval = null, touchPending = null;
     const stopHold = () => { clearTimeout(holdTimer); clearInterval(holdInterval); holdTimer = holdInterval = null; };
+    const REPEAT = ["buy10", "buy50", "buying", "price-up", "price-down"];
     document.addEventListener("pointerdown", e => {
       const btn = e.target.closest("[data-act]");
       if (!btn || btn.disabled) return;
-      e.preventDefault();
       const act = btn.dataset.act, i = btn.dataset.i !== undefined ? +btn.dataset.i : -1;
+      // No toque, botões das listas que rolam (estoque, equipe…) só valem ao soltar o dedo
+      // sem arrastar: rolar a lista não compra nem muda preço sem querer.
+      if (e.pointerType === "touch" && btn.closest(".bar-tab-panel, .mgmt-card")) {
+        touchPending = { act, i, x: e.clientX, y: e.clientY, fired: false };
+        if (REPEAT.includes(act)) holdTimer = setTimeout(() => {
+          if (!touchPending) return;
+          touchPending.fired = true;
+          call("py_action", act, i);
+          holdInterval = setInterval(() => call("py_action", act, i), 220);
+        }, 450);
+        return;
+      }
+      e.preventDefault();
       call("py_action", act, i);
-      if (["buy10", "buy50", "buying", "price-up", "price-down"].includes(act)) {
+      if (REPEAT.includes(act)) {
         holdTimer = setTimeout(() => { holdInterval = setInterval(() => call("py_action", act, i), 220); }, 450);
       }
     });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => document.addEventListener(ev, stopHold));
+    document.addEventListener("pointermove", e => {
+      if (touchPending && Math.hypot(e.clientX - touchPending.x, e.clientY - touchPending.y) > 10) {
+        touchPending = null; stopHold();
+      }
+    });
+    document.addEventListener("pointerup", e => {
+      const t = touchPending; touchPending = null; stopHold();
+      if (!t || t.fired) return;
+      const btn = e.target.closest && e.target.closest("[data-act]");
+      if (btn && !btn.disabled && btn.dataset.act === t.act &&
+          (btn.dataset.i !== undefined ? +btn.dataset.i : -1) === t.i) call("py_action", t.act, t.i);
+    });
+    ["pointerleave", "pointercancel"].forEach(ev =>
+      document.addEventListener(ev, () => { touchPending = null; stopHold(); }));
     const askReset = () => showModal("↻ Recomeçar do zero?",
       "Isso apaga todo o progresso do seu bar neste aparelho (dinheiro, equipe, melhorias, metas) e começa um bar novo.\n\nToque fora desta janela para cancelar.",
       "Apagar e recomeçar", "reset");
@@ -210,11 +302,29 @@
       if (modalAct) { const a = modalAct; modalAct = ""; call("py_action", a, -1); }
     });
     $("modalBackdrop").addEventListener("click", e => {
+      // Fechamento do dia no celular: tocar em qualquer lugar abre o próximo dia
+      if (modalAct === "next-day" && touchUi()) {
+        if (performance.now() - modalShownAt > 500) $("modalBtn").click();  // ignora o toque que já vinha
+        return;
+      }
       if (e.target === $("modalBackdrop")) $("modalBackdrop").classList.add("hidden");
     });
     $("tutorialBtn").addEventListener("click", () => {
       $("tutorialBackdrop").classList.add("hidden");
       call("py_action", "tutorial-done", -1);
+    });
+    // Tutorial no celular: tocar em qualquer lugar abre o bar
+    $("tutorialBackdrop").addEventListener("click", () => {
+      if (touchUi() && !$("tutorialBackdrop").classList.contains("hidden")) $("tutorialBtn").click();
+    });
+    // Dia fechado no celular: tocar em qualquer lugar livre da tela abre o próximo dia
+    document.addEventListener("click", e => {
+      if (!dayClosed || !touchUi()) return;
+      if (!$("modalBackdrop").classList.contains("hidden") ||
+          !$("tutorialBackdrop").classList.contains("hidden") ||
+          !$("mgmtOverlay").classList.contains("hidden")) return;
+      if (e.target.closest("button, a, input, select, textarea, [data-act], .side-wrap, header")) return;
+      call("py_action", "open-day", -1);
     });
     $("tutorialLink").addEventListener("click", e => {
       e.preventDefault();
@@ -245,6 +355,7 @@
       else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
     }
     window.__btFullscreen = toggleFullscreen;
+    if (!document.documentElement.requestFullscreen) $("barFullscreen").hidden = true;  // iPhone não tem tela cheia
     $("barFullscreen").addEventListener("click", toggleFullscreen);
     $("barOpenDay").addEventListener("click", () => call("py_action", "open-day", -1));
     document.addEventListener("keydown", e => {

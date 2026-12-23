@@ -1,0 +1,111 @@
+/* ===== V16 (23/12/2026): jogabilidade no celular =====
+   Toque: sem dicas de teclado, sem zoom de toque duplo, sem seleção de texto.
+   Celular em pé: placar enxuto no alto, salão com todo o espaço,
+   botões de servir embaixo (onde o polegar alcança), abas em gaveta. */
+.open-day-hint,.sheet-close,.touch-only{display:none}
+[hidden]{display:none!important}
+@media (max-width:760px), (pointer:coarse){
+  html:has(body.bar-page){touch-action:manipulation}
+  body.bar-page button{touch-action:manipulation; -webkit-tap-highlight-color:transparent}
+  body.bar-page .bar-page-section{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+  body.bar-page kbd, body.bar-page .kbd-only{display:none!important}
+  body.bar-page .touch-only{display:block}
+  .tap-hint{margin:10px 0 0; font-size:.8rem; color:#b8a9d9; text-align:center}
+  .modal{max-height:calc(100dvh - 32px); overflow-y:auto; overscroll-behavior:contain}
+  /* dia fechado: aviso grande por cima do salão; o toque passa direto e abre o dia */
+  body.bar-page.day-closed .open-day-hint{
+    display:flex; position:absolute; inset:0; z-index:20; pointer-events:none;
+    align-items:center; justify-content:center; text-align:center; padding:20px;
+    background:rgba(23,16,43,.62); color:#ffe9c9; font-weight:900; font-size:1.25rem; line-height:1.4;
+    text-shadow:0 0 14px rgba(55,214,122,.7); animation:bubblePulse 1.4s ease-in-out infinite;
+  }
+  body.bar-page .bar-scene{position:relative}
+}
+@media (max-width:760px) and (orientation:portrait){
+  /* topo enxuto */
+  body.bar-page header .bar{padding-top:4px; padding-bottom:4px; font-size:.85rem}
+  body.bar-page header .py-badge, body.bar-page header .cursor{display:none}
+  body.bar-page main.wrap{padding:2px 4px 0}
+  body.bar-page .bar-page-section{
+    overflow:hidden; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); margin:2px 0 4px;
+  }
+  body.bar-page .play-head{margin-bottom:4px}
+  body.bar-page .play-head h3{display:none}
+  body.bar-page .stats{width:100%; gap:3px; justify-content:space-between; flex-wrap:wrap; overflow:visible}
+  body.bar-page .stat{padding:3px 6px; font-size:.72rem; border-radius:8px}
+  body.bar-page .stat:has(#barNextClient){display:none}
+  /* faixa de movimento numa linha só */
+  .flow-strip{flex-wrap:nowrap; gap:6px; padding:4px 8px; margin-bottom:4px; font-size:.72rem}
+  .flow-main{flex:1 1 auto; min-width:0; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .flow-main small, body.bar-page .flow-factors{display:none}
+  .flow-strip .small-btn{padding:6px 8px; font-size:.7rem; min-height:34px}
+  .alert-strip{padding:5px 8px; margin-bottom:4px; font-size:.76rem; gap:6px}
+  .alert-strip .small-btn{min-height:36px; padding:6px 9px; font-size:.74rem}
+  .day-progress{margin-bottom:4px}
+  /* salão ocupa o espaço que sobra */
+  body.bar-page .bar-layout{flex:1 1 auto; min-height:0; gap:6px}
+  body.bar-page .salon-wrap{flex:1 1 auto; min-height:0; position:relative}
+  body.bar-page .salon-wrap .bar-scene{flex:1 1 auto; height:auto; min-height:0}
+  body.bar-page .neon-sign{margin-left:0; text-align:center}
+  /* aviso numa linha só, sobre o balcão: não cobre balões nem a paciência */
+  body.bar-page .bar-toasts{
+    top:auto; bottom:6px; left:8px; right:8px; width:auto; max-height:none;
+  }
+  body.bar-page .bar-toast{
+    padding:4px 9px; font-size:.72rem; line-height:1.3; opacity:.95;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  body.bar-page .bar-toast:not(:last-child){display:none}
+  /* abas numa linha; o painel abre como gaveta por cima do salão */
+  body.bar-page .side-wrap{flex:0 0 auto; position:relative}
+  body.bar-page .side-wrap .bar-tabs{gap:5px; scroll-snap-type:x proximity}
+  body.bar-page .side-wrap .bar-tab{
+    min-height:42px; padding:6px 10px; font-size:.74rem; flex:0 0 auto; scroll-snap-align:start;
+  }
+  body.bar-page:not(.sheet-open) .side-wrap .bar-tab.active{background:#3a2b5c; color:#ffe9c9; border-color:#ffb340}
+  body.bar-page .side-wrap .bar-tab-panel{display:none}
+  body.bar-page.sheet-open .side-wrap .bar-tab-panel{
+    display:block; position:absolute; left:0; right:0; bottom:calc(100% + 6px);
+    width:auto; height:56dvh; max-height:none; z-index:45; padding-top:44px;
+    border:2px solid #ffb340; border-radius:14px; box-shadow:0 -12px 40px rgba(0,0,0,.6);
+  }
+  body.bar-page.sheet-open .sheet-close{
+    display:block; position:absolute; right:10px; bottom:calc(100% + 6px + 56dvh - 42px); z-index:46;
+    min-height:36px; padding:6px 14px; border-radius:999px; cursor:pointer; font-weight:800;
+    background:#3a2b5c; color:#ffe9c9; border:1px solid rgba(255,179,64,.6);
+  }
+  body.bar-page .bar-tab-panel .small-btn{min-height:40px; padding:8px 11px}
+  /* botões no rodapé: 1ª linha controles, 2ª linha servir (grandes) */
+  body.bar-page .bar-toolbar{
+    order:9; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px;
+    margin:6px 0 0; flex-wrap:nowrap;
+  }
+  body.bar-page .bar-toolbar .chip, body.bar-page .bar-toolbar .btn{
+    width:100%; min-width:0; max-width:none; min-height:40px; margin:0;
+    padding:4px 6px; font-size:.78rem; justify-content:center; text-align:center;
+  }
+  /* linha 1: velocidade, pausa, som, tela cheia, reiniciar · linha 2: abrir o dia · linha 3: limpar e servir */
+  body.bar-page .bar-toolbar .speed-group, #barPause, #barSound, #barFullscreen, #barResetTop{grid-row:1}
+  #barOpenDay{grid-row:2}
+  #barCleanBtn, #barServeBatch, #barServeNext{grid-row:3}
+  body.bar-page .bar-toolbar .speed-group{grid-column:span 1; display:flex}
+  body.bar-page .bar-toolbar .speed-btn{display:none}
+  body.bar-page .bar-toolbar .speed-btn.active{display:block; flex:1}
+  body.bar-page .bar-toolbar .speed-btn.active::before{content:"⏩ "}
+  #barPause{grid-column:span 2}
+  .bar-toolbar:has(#barFullscreen[hidden]) #barPause{grid-column:span 3}
+  #barFullscreen, #barResetTop, #barCleanBtn{font-size:0!important}
+  #barFullscreen::before{content:"⛶"; font-size:1.15rem}
+  #barResetTop::before{content:"↻"; font-size:1.15rem}
+  #barCleanBtn::before{content:"🧹"; font-size:1.25rem}
+  #barOpenDay{display:none}
+  #barOpenDay.ready{display:block; grid-column:1 / -1; min-height:52px; font-size:1rem!important}
+  #barCleanBtn, #barServeBatch, #barServeNext{min-height:56px!important; border-radius:12px!important}
+  #barCleanBtn{grid-column:span 1}
+  #barServeBatch{grid-column:span 2; white-space:normal!important; line-height:1.15!important; font-size:.84rem!important}
+  #barServeNext{
+    grid-column:span 3; white-space:normal!important; line-height:1.15!important; font-size:.9rem!important;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  body.bar-page .bar-toolbar .serve-batch{margin-left:0}
+}
