@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bar Tycoon — jogo em Python no navegador</title>
+<meta name="description" content="Bar Tycoon: administre seu bar em tempo real, atenda clientes, contrate equipe (incluindo o Gestor), produza bebidas artesanais e vire lenda da noite baiana. Grátis no navegador, programado em Python.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="bar-page">
+
+<div id="loading" role="status" aria-live="polite">
+  <div class="big">🍻</div>
+  <h1>BAR TYCOON</h1>
+  <div class="load-bar"><i id="loadFill"></i></div>
+  <p id="loadMsg">Abrindo o bar… carregando o Python no seu navegador (Pyodide).
+  Na primeira visita pode levar alguns segundos; depois fica em cache.</p>
+  <p id="loadErr" class="hidden"></p>
+</div>
+
+<header>
+  <div class="wrap bar">
+    <div class="logo"><span class="prompt">&gt;_</span> BAR<span class="accent">_TYCOON</span>
+      <span class="py-badge" title="A lógica inteira do jogo é Python rodando no navegador via Pyodide">🐍 Python</span><span class="cursor">▊</span></div>
+    <nav>
+      <a href="https://arcade-do-salomao.pages.dev">./arcade</a>
+      <a href="#" id="tutorialLink">🎓 tutorial</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="play open bar-page-section" id="play-bar">
+    <div class="play-head">
+      <h3 id="barTitle" title="Clique para ver a gestão do bar">🍻 Bar Tycoon <span class="bar-level-name" id="barLevelName"></span></h3>
+      <div class="stats">
+        <div class="stat" id="barMoneyStat" title="Clique para ver a gestão do bar">💰 <b id="barMoney">R$ 0</b></div>
+        <div class="stat" id="comboStat" title="Combo: sirva em sequência rápida para gorjeta extra" hidden>🔥 combo <b id="barCombo">x0</b></div>
+        <div class="stat" title="Segundos de jogo até o próximo cliente: a frequência depende da hora do dia e acelera com a velocidade">🚶 próximo em <b id="barNextClient">–</b></div>
+        <div class="stat">📅 Dia <b id="barDay">1</b> · <b id="barClock">10:00</b></div>
+        <div class="stat">⭐ <b id="barRep">3,0★</b></div>
+        <div class="stat">🧹 <b id="barClean">100%</b></div>
+        <div class="stat">👥 <b id="barOcc">0/6</b></div>
+      </div>
+    </div>
+
+    <div class="bar-toolbar">
+      <div class="speed-group" role="group" aria-label="Velocidade do jogo">
+        <button class="chip speed-btn" data-speed="1">1x</button>
+        <button class="chip speed-btn" data-speed="2">2x</button>
+        <button class="chip speed-btn" data-speed="3">3x</button>
+        <button class="chip speed-btn" data-speed="5">5x</button>
+      </div>
+      <button class="chip" id="barPause" title="Atalho: P">⏸ Pausar <kbd>P</kbd></button>
+      <button class="chip" id="barSound" title="Som ligado/desligado">🔊</button>
+      <button class="chip" id="barFullscreen" title="Tela cheia (atalho: V, ou F11)">⛶ Tela cheia <kbd>V</kbd></button>
+      <button class="chip" id="barOpenDay" disabled title="Abrir o próximo dia (atalho: N) — só fica disponível após o fechamento do dia, às 2h">☀️ Abrir o dia <kbd>N</kbd></button>
+      <button class="chip" id="barCleanBtn" title="Atalho: L">🧹 Limpar <kbd>L</kbd></button>
+      <button class="chip reset-chip" id="barResetTop" title="Apagar tudo e voltar ao dia 1 (atalho: 0)">↻ Reiniciar bar <kbd>0</kbd></button>
+      <button class="btn serve-batch" id="barServeBatch" title="Serve os 3 clientes mais urgentes de uma vez (atalho: B)">🍻 Servir lote <kbd>B</kbd></button>
+      <button class="btn serve-next" id="barServeNext" title="Atalhos: S ou Espaço">🍺 Servir próximo <kbd>S</kbd></button>
+    </div>
+
+    <div id="flowSlot"></div>
+    <div id="alertSlot"></div>
+
+    <div class="day-progress" title="O dia do bar: abre 10h, pico 19h–23h30, fecha 2h">
+      <span>10h</span><div class="day-track"><div class="day-peak"></div><div class="day-fill" id="dayFill"></div><div class="day-dot" id="dayDot"></div></div><span>2h</span>
+    </div>
+
+    <div class="mgmt-overlay hidden" id="mgmtOverlay">
+      <div class="mgmt-card" role="dialog" aria-label="Gestão do bar">
+        <button class="mgmt-close" id="mgmtClose" title="Fechar (Esc)">✕</button>
+        <h4>📊 Gestão do bar</h4>
+        <div id="mgmtBody"></div>
+      </div>
+    </div>
+
+    <div class="bar-layout"><div class="salon-wrap">
+    <div class="bar-scene" id="barScene">
+      <div class="zone-label zone-door">🚪 ENTRADA</div>
+      <div class="zone-label zone-salon">🪑 SALÃO</div>
+      <div class="zone-label zone-counter">🍸 BALCÃO</div>
+      <div class="bar-door" aria-hidden="true"><span>🚪</span><small>porta</small></div>
+      <div id="staffLayer" aria-hidden="true"></div>
+      <div id="queueLayer" aria-hidden="true"></div>
+      <div class="queue-badge hidden" id="queueBadge">🚪 Fila na porta: <b id="queueCount">0</b></div>
+      <div class="manager-note hidden" id="managerNote"></div>
+      <div class="neon-sign" id="barNeonSign">BOTECO DA ESQUINA</div>
+      <div class="bar-shelf" aria-hidden="true"><span class="bottle" style="background:#37d67a"></span><span class="bottle" style="background:#ffb340"></span><span class="bottle" style="background:#4dc3ff"></span><span class="bottle" style="background:#ff4d8d"></span><span class="bottle" style="background:#9b5de5"></span><span class="bottle" style="background:#e74c3c"></span><span class="bottle" style="background:#f5f5f5"></span><span class="bottle" style="background:#37d67a"></span><span class="bottle" style="background:#ffb340"></span><span class="bottle" style="background:#4dc3ff"></span><span class="bottle" style="background:#ff4d8d"></span><span class="bottle" style="background:#9b5de5"></span></div>
+      <div id="sceneSlot"></div>
+      <div class="bartender" id="bartender" aria-hidden="true">
+        <span class="bt-bubble">🍺</span>
+        <span class="bt-face">🧔</span>
+        <span class="bt-body"><span class="bt-apron"></span></span>
+        <span class="bt-label">BARMAN</span>
+      </div>
+      <div class="bar-counter"></div>
+      <div class="bar-empty" id="barEmpty">O bar está abrindo… os clientes já chegam! Toque no balão do pedido para servir.</div>
+    </div>
+    <div class="bar-toasts" id="barToasts" aria-live="polite"></div>
+    </div>
+    <div class="side-wrap">
+    <div class="bar-tabs" role="tablist">
+      <button class="bar-tab active" data-tab="estoque">📦 Estoque &amp; Preços <kbd>E</kbd></button>
+      <button class="bar-tab" data-tab="equipe">👥 Equipe <kbd>F</kbd></button>
+      <button class="bar-tab" data-tab="melhorias">⬆ Melhorias <kbd>M</kbd></button>
+      <button class="bar-tab" data-tab="producao">⚗ Produção <kbd>R</kbd></button>
+      <button class="bar-tab" data-tab="metas" id="tabBtnMetas">🎯 Metas <kbd>T</kbd></button>
+      <button class="bar-tab" data-tab="concursos" id="tabBtnConcursos">🏆 Concursos <kbd>C</kbd></button>
+    </div>
+    <div class="bar-tab-panel" id="tabPanel"></div>
+    </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn secondary" id="barReset">↻ Recomeçar do zero</button>
+    </div>
+    <div class="shortcut-help" aria-label="Atalhos de teclado">
+      <span><kbd>S</kbd>/<kbd>Espaço</kbd> servir próximo</span>
+      <span><kbd>B</kbd> servir lote (3)</span>
+      <span><kbd>A</kbd><kbd>D</kbd> escolher cliente</span>
+      <span><kbd>Enter</kbd> servir escolhido</span>
+      <span><kbd>L</kbd> limpar</span>
+      <span><kbd>P</kbd> pausar</span>
+      <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>5</kbd>/<kbd>+</kbd><kbd>−</kbd> velocidade</span>
+      <span><kbd>V</kbd> tela cheia</span>
+      <span><kbd>N</kbd> abrir o dia (após fechar)</span>
+      <span><kbd>H</kbd> happy hour</span>
+      <span><kbd>G</kbd> resgatar prêmios</span>
+      <span><kbd>Q</kbd><kbd>W</kbd> trocar aba</span>
+      <span><kbd>E</kbd><kbd>F</kbd><kbd>M</kbd><kbd>R</kbd><kbd>T</kbd><kbd>C</kbd> abas</span>
+      <span><kbd>0</kbd> reiniciar bar</span>
+      <span><kbd>?</kbd> ajuda</span>
+    </div>
+    <p class="msg" id="barMsg">Clique no balão do pedido, no botão “Servir próximo” ou use o teclado. Progresso salvo automaticamente neste aparelho. 🐍 Lógica do jogo em Python (game.py) rodando no navegador via Pyodide.</p>
+  </section>
+</main>
+
+<div class="modal-backdrop hidden" id="modalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-body" id="modalBody"></div>
+    <button class="btn" id="modalBtn">Continuar</button>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="tutorialBackdrop">
+  <div class="modal tutorial-card" role="dialog" aria-modal="true" aria-label="Tutorial rápido">
+    <div class="modal-title">🎓 Como jogar em 30 segundos</div>
+    <ol>
+      <li><b>Sirva rápido:</b> toque no balão do pedido, aperte <kbd>S</kbd> ou o botão “Servir próximo”. Os selos <b>1º 2º 3º</b> mostram quem está mais impaciente — a paciência aparece em segundos.</li>
+      <li><b>Servir em lote:</b> com a casa cheia, <kbd>B</kbd> serve os 3 mais urgentes de uma vez. Servir em sequência rápida cria <b>combo 🔥</b> e gorjeta extra.</li>
+      <li><b>Não fique sem estoque:</b> quando aparecer o aviso vermelho, toque em “📦 Repor o que falta”. Se o caixa apertar, use o crédito de emergência na aba Estoque.</li>
+      <li><b>Cresça:</b> contrate equipe (o <b>Gestor</b> ajusta preços e repõe estoque sozinho), produza bebidas artesanais, suba de nível e vença concursos. Preços vão até +500%, mas preço alto espanta cliente!</li>
+      <li><b>Velocidade 1x–5x</b> (teclas <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>5</kbd> ou <kbd>+</kbd>/<kbd>−</kbd>) acelera tudo, inclusive a entrada de clientes. <kbd>V</kbd> é tela cheia. O dia fecha às 2h: salários e aluguel saem no fechamento, e só então o botão <b>Abrir o dia</b> (<kbd>N</kbd>) acende.</li>
+      <li><b>Fluxo de clientes:</b> a faixa acima da cena mostra o movimento por horário, o ritmo de chegada e o que ajuda/atrapalha (reputação, preço, limpeza…). <b>Happy hour</b> (<kbd>H</kbd>, R$ 80) enche a casa por 2h de jogo. Prêmio esperando? <kbd>G</kbd> resgata todos de uma vez.</li>
+    </ol>
+    <button class="btn" id="tutorialBtn">Bora abrir o bar! 🍻</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script src="bridge.js"></script>
+</body>
+</html>
