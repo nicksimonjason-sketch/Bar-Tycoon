@@ -20,17 +20,26 @@
   }
   body.bar-page .serve-dock .chip, body.bar-page .serve-dock .btn{
     min-height:48px; margin:0; padding:8px 14px; border-radius:12px; font-size:.95rem;
-    white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    white-space:nowrap; display:inline-flex; align-items:center; justify-content:safe center; gap:8px;
     max-width:none; overflow:hidden; text-overflow:ellipsis;
   }
-  body.bar-page .serve-dock #barCleanBtn{flex:0 0 auto}
-  body.bar-page .serve-dock #barServeBatch{flex:1 1 0; min-width:0; margin-left:0}
-  body.bar-page .serve-dock #barServeNext{flex:2 1 0; min-width:0; font-size:1.02rem}
+  /* os três botões com o mesmo tamanho; no fim do dia "Abrir dia" ocupa o lugar dos dois de servir */
+  body.bar-page .serve-dock #barCleanBtn,
+  body.bar-page .serve-dock #barServeBatch,
+  body.bar-page .serve-dock #barServeNext{flex:1 1 0; min-width:0; margin-left:0; font-size:.92rem}
   body.bar-page .serve-dock #barOpenDay{display:none}
-  body.bar-page .serve-dock #barOpenDay.ready{display:inline-flex; flex:2 1 0; font-size:1.05rem}
+  body.bar-page .serve-dock #barOpenDay.ready{display:inline-flex; flex:2 1 0; min-width:0; font-size:.92rem}
   body.bar-page.day-closed .serve-dock #barServeBatch,
   body.bar-page.day-closed .serve-dock #barServeNext{display:none}
   body.bar-page .serve-dock kbd{font-size:.72rem}
+  /* janelas de notebook: letra um pouco menor nos três, para "Servir próximo: bebida" caber inteiro */
+  @media (max-width:1500px){
+    body.bar-page .serve-dock .chip, body.bar-page .serve-dock .btn{padding:8px 8px; gap:5px}
+    body.bar-page .serve-dock #barCleanBtn,
+    body.bar-page .serve-dock #barServeBatch,
+    body.bar-page .serve-dock #barServeNext,
+    body.bar-page .serve-dock #barOpenDay.ready{font-size:.78rem}
+  }
 
   /* dia fechado: aviso grande no salão; clicar no salão (ou N) abre o dia */
   body.bar-page.day-closed .open-day-hint{
