@@ -26,15 +26,15 @@ STAFF_DESC = ["Atende clientes sozinho, sem você tocar",
               "Gorjetas maiores e fechamento organizado",
               "Mantém o bar limpo automaticamente",
               "Produção artesanal mais rápida e valiosa",
-              "Ajusta os preços conforme a demanda e repõe o estoque automaticamente"]
+              "Toca o bar sozinho: atende, limpa, repõe, produz, sobe preços (nunca baixa), resgata prêmios, investe e reabre o bar"]
 STAFF_HIRE = [600, 400, 450, 300, 900, 1500]
 STAFF_SALARY = [120, 85, 90, 65, 160, 220]
 ST_BARTENDER, ST_WAITER, ST_CASHIER, ST_CLEANER, ST_BREWER, ST_MANAGER = range(6)
 UP_NAME = ["Mais lugares", "Som ambiente", "Letreiro neon", "Marketing", "Balcão profissional"]
-UP_DESC = ["+4 lugares de capacidade", "Clientes mais pacientes e felizes",
-           "Atrai mais clientes, principalmente à noite",
-           "Mais fluxo de clientes o dia todo",
-           "Atendimento mais rápido e gorjetas maiores"]
+UP_DESC = ["+4 lugares de capacidade", "Música no bar: +10% de clientes e mais paciência",
+           "+12% de clientes; à noite (19h em diante) +20%",
+           "+18% de clientes o dia todo",
+           "Gorjetas maiores e bartender mais rápido"]
 UP_COST = [500, 700, 900, 1100, 1300]
 UP_SEATS, UP_SOUND, UP_NEON, UP_MARKETING, UP_COUNTER = range(5)
 LEVEL_NAME = ["Boteco da Esquina", "Bar do Bairro", "Pub da Orla", "Lounge Salvador", "Clube Premium"]

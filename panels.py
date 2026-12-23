@@ -314,6 +314,11 @@ class Panels(Part):
             f'<th>Entrou hoje</th><th>Saiu hoje</th></tr></thead>'
             f'<tbody>{stock_rows}</tbody></table>'
             f'<h5>🧾 Movimentações recentes</h5><ul class="stock-log">{log_items}</ul>')
+        manager_log = "".join(
+            f'<li><span class="log-when">dia {e["day"]} · {e["clock"]}</span> {esc(e["text"])}</li>'
+            for e in reversed(S.get("managerLog", [])))
+        if manager_log:
+            stock_section = f'<h5>🧑‍💼 O que o Gestor fez</h5><ul class="stock-log">{manager_log}</ul>' + stock_section
         return (f'<div class="mgmt-grid">{grid}</div>' + stock_section
                 + f'<h5>👥 Equipe e salários</h5><ul class="mgmt-staff">{staff_lines}</ul>'
                 '<p class="mgmt-note">Salários e aluguel são cobrados no fechamento, às 2h. '

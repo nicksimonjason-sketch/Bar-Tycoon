@@ -1,5 +1,5 @@
 """Movimento do bar: faixas de horário, fatores e happy hour."""
-from catalog import (DRINKS, PRICE_STEPS, UP_NEON, UP_MARKETING, LEVEL_NAME, CLOSE_MIN)
+from catalog import (DRINKS, PRICE_STEPS, UP_SOUND, UP_NEON, UP_MARKETING, LEVEL_NAME, CLOSE_MIN)
 from part import Part
 
 
@@ -30,7 +30,8 @@ class Flow(Part):
         avg = sum(steps) / max(1, len(steps))
         price_f = max(0.35, 1.6 / avg) if avg > 1.6 else 1.0
         clean_f = 0.6 if S["cleanliness"] < 40 else 1.0
-        return [
+        neon = 0.20 if S["clockMin"] >= 19 * 60 else 0.12    # brilha mais à noite
+        factors = [
             ("⭐ Reputação", 0.7 + S["reputation"] * 0.14,
              f"{S['reputation']:.1f}★".replace(".", ",")),
             ("🏷 Preço médio", price_f,
@@ -38,12 +39,17 @@ class Flow(Part):
             ("🧹 Limpeza", clean_f,
              f"{round(S['cleanliness'])}%" + (" — sujo afasta!" if clean_f < 1 else "")),
             ("✨ Neon + marketing",
-             1 + S["upgradeLevel"][UP_NEON] * 0.12 + S["upgradeLevel"][UP_MARKETING] * 0.18,
+             1 + S["upgradeLevel"][UP_NEON] * neon + S["upgradeLevel"][UP_MARKETING] * 0.18,
              f"neon nv.{S['upgradeLevel'][UP_NEON]} · marketing nv.{S['upgradeLevel'][UP_MARKETING]}"),
             ("🏙 Nível do bar", 1 + S["barLevel"] * 0.25, LEVEL_NAME[S["barLevel"]]),
             ("🍻 Happy hour", 1.8 if self.happy_active() else 1.0,
              "ativo!" if self.happy_active() else "inativo (tecla H)"),
         ]
+        sound = S["upgradeLevel"][UP_SOUND]
+        if sound:
+            factors.insert(3, ("🎵 Som ambiente", 1 + sound * 0.10,
+                               f"música ao vivo no bar · nv.{sound}"))
+        return factors
 
     def flow_factor(self):
         f = 1.0

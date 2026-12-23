@@ -44,9 +44,10 @@ Organização orientada a objetos:
 import json
 import random
 
-from catalog import (DRINK_NAME, DRINK_EMOJI, DRINK_CRAFT, DRINKS, PRICE_STEPS, ING_NAME, ING_COST, CRAFT_DRINK, CRAFT_ING, CRAFT_ING_QTY, STAFF_NAME, ST_BARTENDER, ST_CLEANER, UP_NAME, LEVEL_NAME, LEVEL_COST, GOAL_PRIZE, CONTEST_PRIZE, OPEN_MIN, CLOSE_MIN, TAB_ORDER, clamp, R, fresh_state)
+from catalog import (UP_SOUND, DRINK_NAME, DRINK_EMOJI, DRINK_CRAFT, DRINKS, PRICE_STEPS, ING_NAME, ING_COST, CRAFT_DRINK, CRAFT_ING, CRAFT_ING_QTY, STAFF_NAME, ST_BARTENDER, ST_CLEANER, UP_NAME, LEVEL_NAME, LEVEL_COST, GOAL_PRIZE, CONTEST_PRIZE, OPEN_MIN, CLOSE_MIN, TAB_ORDER, clamp, R, fresh_state)
 from economy import Economy
 from flow import Flow
+from manager import Manager
 from customers import Crowd
 from staff import Team
 from progress import Progress
@@ -59,6 +60,7 @@ class Game:
         self.S = fresh_state()
         self.economy = Economy(self)
         self.flow = Flow(self)
+        self.manager = Manager(self)
         self.crowd = Crowd(self)
         self.team = Team(self)
         self.progress = Progress(self)
@@ -205,7 +207,10 @@ class Game:
             self.combo_timer -= dt_real
             if self.combo_timer <= 0:
                 self.combo = 0
-        if self.S["paused"] or self.day_closed:
+        if self.day_closed:
+            self.manager.while_closed(dt_real)
+            return
+        if self.S["paused"]:
             return
         dt = dt_real * self.S["speed"]   # velocidade acelera tudo, inclusive a entrada
         self.S["clockMin"] += dt
@@ -215,7 +220,7 @@ class Game:
         self.crowd.spawn(dt)
         self.crowd.update_customers(dt)
         self.team.staff_work(dt)
-        self.team.manager_work(dt)
+        self.manager.work(dt)
         self.economy.production(dt)
         S = self.S
         S["cleanliness"] = max(0, S["cleanliness"] - dt * 0.012 * (1 + len(self.customers) * 0.15))
@@ -355,6 +360,9 @@ class Game:
             self.toast(f"Velocidade {i}x — o relógio anda {i}x mais rápido e os clientes chegam junto.")
         elif act == "tab":
             self.active_tab = TAB_ORDER[i] if 0 <= i < len(TAB_ORDER) else self.active_tab
+        elif act == "manager-open":
+            if self.day_closed and self.manager.active():
+                self.manager.open_bar()
         elif act == "next-day":
             if self.day_closed:
                 self.next_day()
@@ -459,6 +467,10 @@ class Game:
             S["lastSeenMs"] = self.now_ms
             save = json.dumps(S)
         events, self.events = self.events, []
+        if self.manager.active():          # o Gestor fecha os avisos e segue o trabalho
+            for e in events:
+                if e["type"] == "modal" and e["title"].startswith(("🌙", "🏆", "🎉")):
+                    e["auto"] = True
         snap = {
             "money": R(S["money"]), "moneyNeg": S["money"] < 0,
             "day": S["day"], "clock": self.clock_text(),
@@ -499,6 +511,7 @@ class Game:
                          for c in self.customers},
             "toasts": [t["msg"] for t in self.toasts],
             "events": events,
+            "music": S["upgradeLevel"][UP_SOUND],
             "save": save,
         }
         return json.dumps(snap, ensure_ascii=False)

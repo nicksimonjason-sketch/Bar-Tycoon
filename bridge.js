@@ -8,9 +8,11 @@
   const $ = id => document.getElementById(id);
   const SAVE_KEY = "bartycoon_python_v1";
   const MODULES = ["catalog", "part", "customer", "characters", "salon", "customers",
-                   "economy", "flow", "staff", "progress", "panels", "game"];
+                   "economy", "flow", "manager", "staff", "progress", "panels", "game"];
   const TAB_ORDER = ["estoque", "equipe", "melhorias", "producao", "metas", "concursos"];
   let py = null, lastTick = 0, modalAct = "", soundOn = true, audioCtx = null;
+  let musicLevel = 0, musicPaused = false, autoModal = null;
+  const playMusic = () => window.barMusic && window.barMusic(musicLevel, soundOn && !musicPaused);
   let lastAlert = null, lastStaff = null, lastToasts = "", lastFlow = null;
 
   try { soundOn = localStorage.getItem("bartycoon_python_sound") !== "off"; } catch (e) {}
@@ -147,8 +149,16 @@
         $("tutorialBackdrop").classList.remove("hidden");
       } else if (ev.type === "modal") {
         showModal(ev.title, ev.body, ev.btn, ev.act);
+        clearTimeout(autoModal);
+        if (ev.auto) autoModal = setTimeout(() => {     // o Gestor fecha o aviso e, no fechamento, reabre o bar
+          if ($("modalBackdrop").classList.contains("hidden") || modalAct !== (ev.act || "")) return;
+          $("modalBackdrop").classList.add("hidden");
+          modalAct = "";
+          if (ev.act === "next-day") call("py_action", "manager-open", -1);
+        }, 3000);
       }
     }
+    musicLevel = s.music; musicPaused = s.paused; playMusic();
     if (s.save) { try { localStorage.setItem(SAVE_KEY, s.save); } catch (e) {} }
   }
 
@@ -226,7 +236,7 @@
     const paintSnd = () => sndBtn.textContent = soundOn ? "🔊" : "🔇";
     paintSnd();
     sndBtn.addEventListener("click", () => {
-      soundOn = !soundOn; paintSnd();
+      soundOn = !soundOn; paintSnd(); playMusic();
       try { localStorage.setItem("bartycoon_python_sound", soundOn ? "on" : "off"); } catch (e) {}
       if (soundOn) playSound("coin");
     });

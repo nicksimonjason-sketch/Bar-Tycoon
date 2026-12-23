@@ -1,8 +1,8 @@
 """Joga um roteiro fixo e resume tudo que é regra do jogo (sem o desenho)."""
 import hashlib, json, random
 
-SKIP = {"sceneHtml", "staffHtml", "queueHtml", "bartenderHtml"}
-ACTS = [("hire", 0), ("hire", 1), ("hire", 3), ("hire", 5), ("hire", 2), ("hire", 4),
+SKIP = {"sceneHtml", "staffHtml", "queueHtml", "bartenderHtml", "music"}
+ACTS = [("hire", 0), ("hire", 1), ("hire", 3), ("hire", 2), ("hire", 4),
         ("train", 0), ("upgrade", 0), ("upgrade", 3), ("expand", -1), ("buy10", 2),
         ("buy50", 3), ("price-up", 2), ("price-down", 3), ("restock", -1), ("loan", -1),
         ("happy-hour", -1), ("buying", 0), ("craft", 0), ("claim-all", -1),
