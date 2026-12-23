@@ -1,12 +1,14 @@
 "use strict";
 /* Ponte mínima JS <-> Python.
-   TODA a lógica do Bar Tycoon está em game.py (Python via Pyodide).
+   TODA a lógica do Bar Tycoon está nos módulos .py (Python via Pyodide).
    Este arquivo só: carrega o Pyodide, busca o game.py, chama
    py_init/py_tick/py_action/py_key e injeta no DOM o HTML/estado
    que o Python devolve. Nenhuma regra do jogo mora aqui. */
 (function () {
   const $ = id => document.getElementById(id);
   const SAVE_KEY = "bartycoon_python_v1";
+  const MODULES = ["catalog", "part", "customer", "characters", "salon", "customers",
+                   "economy", "flow", "staff", "progress", "panels", "game"];
   const TAB_ORDER = ["estoque", "equipe", "melhorias", "producao", "metas", "concursos"];
   let py = null, lastTick = 0, modalAct = "", soundOn = true, audioCtx = null;
   let lastAlert = null, lastStaff = null, lastToasts = "", lastFlow = null;
@@ -92,8 +94,7 @@
     $("queueBadge").classList.toggle("hidden", s.queue <= 0);
     $("queueCount").textContent = s.queue;
     const ql = $("queueLayer");
-    const qhtml = Array.from({ length: Math.min(6, s.queue) }, (_, i) =>
-      '<span class="queue-fig" style="left:' + (14 + i * 26) + 'px">🧍</span>').join("");
+    const qhtml = s.queueHtml;
     if (ql.innerHTML !== qhtml) ql.innerHTML = qhtml;
     $("barEmpty").style.display = s.empty ? "block" : "none";
     if (s.alertHtml !== lastAlert) { lastAlert = s.alertHtml; $("alertSlot").innerHTML = s.alertHtml; }
@@ -285,16 +286,16 @@
       const pyodide = await loadPyodide({
         indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/"
       });
-      setLoad(65, "Python carregado! Lendo a lógica do jogo (game.py)…");
-      const resp = await fetch("game.py");
-      if (!resp.ok) throw new Error("game.py não encontrado (" + resp.status + ")");
-      const code = await resp.text();
-      pyodide.runPython(code);
+      setLoad(65, "Python carregado! Lendo os módulos do jogo…");
+      await Promise.all(MODULES.map(async name => {
+        const resp = await fetch(name + ".py", { cache: "no-cache" });
+        if (!resp.ok) throw new Error(name + ".py não encontrado (" + resp.status + ")");
+        pyodide.FS.writeFile(name + ".py", await resp.text());
+      }));
+      const game = pyodide.pyimport("game");
       py = {
-        py_init: pyodide.globals.get("py_init"),
-        py_tick: pyodide.globals.get("py_tick"),
-        py_action: pyodide.globals.get("py_action"),
-        py_key: pyodide.globals.get("py_key")
+        py_init: game.py_init, py_tick: game.py_tick,
+        py_action: game.py_action, py_key: game.py_key
       };
       setLoad(90, "Abrindo as portas do bar…");
       let save = "";

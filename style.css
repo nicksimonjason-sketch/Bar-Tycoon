@@ -1152,3 +1152,120 @@ body.bar-page .bar-customers.dense .customer .head .mouth{bottom:5px}
 .claim-strip.ready{background:rgba(255,210,63,.14);border-color:#ffd23f;
   box-shadow:0 0 16px rgba(255,210,63,.35)}
 .claim-all-btn{font-size:.95rem;padding:11px 16px}
+
+/* ===== V14: bonecos em SVG, salão organizado e barra compacta ===== */
+body.bar-page .bar-scene{display:flex; flex-direction:column; padding:6px 10px 0}
+body.bar-page .neon-sign{flex:0 0 auto; margin:0 70px; font-size:clamp(1rem,2.2vw,1.5rem)}
+body.bar-page #sceneSlot{flex:1 1 auto; min-height:0; display:flex}
+body.bar-page .bar-customers{flex:1; min-height:0; display:grid; gap:8px; padding:4px 0}
+body.bar-page .table-unit{
+  display:flex; align-items:center; justify-content:center; padding:0; min-width:0; min-height:0;
+  container-type:size; background:rgba(255,233,201,.05); border-radius:14px;
+}
+.table-unit .stage{position:relative; width:min(100cqw, 113.4cqh); aspect-ratio:220/194; container-type:inline-size}
+.stage>.art{position:absolute; inset:0; width:100%; height:100%; overflow:visible}
+body.bar-page .stage .customer{
+  position:absolute; top:0; bottom:0; width:50%; height:100%; z-index:2; margin:0; padding:0;
+  display:flex; flex-direction:column; justify-content:space-between; align-items:center;
+  overflow:visible; background:none; border:0; color:inherit; font:inherit; cursor:pointer; animation:none;
+}
+.stage .customer.side-0{left:0}
+.stage .customer.side-1{right:0}
+body.bar-page .stage .customer .bubble{
+  position:relative; max-width:100%; min-height:0; margin:0; padding:1cqw 2.5cqw; border-radius:99px;
+  font-size:clamp(12px,8cqw,17px); font-weight:800; line-height:1.3; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; background:#fff8e1; color:#2a1503; animation:none;
+}
+body.bar-page .stage .customer .bubble::after{display:none}
+body.bar-page .stage .customer.servable .bubble{background:#ffb340}
+body.bar-page .stage .customer.urgent .bubble{outline:3px solid #ff4d8d; animation:urgentPulse .8s ease-in-out infinite}
+body.bar-page .stage .customer.selected{background:rgba(77,195,255,.16); border-radius:12px}
+.stage .customer .prio{top:-4px; left:0}
+.stage .customer.side-1 .prio{left:auto; right:0}
+.stage .foot{display:flex; align-items:center; gap:3px; margin-bottom:1px}
+body.bar-page .stage .patience{width:18cqw; height:clamp(4px,2.4cqw,7px); margin:0}
+.stage .type-badge{font-size:clamp(8px,3.6cqw,11px); font-weight:900; border-radius:99px; padding:0 5px; background:#ffd54f; color:#1a1400}
+.stage .type-badge.t2{background:var(--accent2)}
+.stage .type-badge.t3{background:#7CFC9B}
+.stage .patience-sec{font-size:clamp(8px,4cqw,11px)}
+@container (max-width:190px){.stage .drink-name,.stage .patience-sec,.stage .type-badge{display:none}}
+
+/* vida nos bonecos */
+.art .blink{animation:blink 4.2s infinite; transform-box:fill-box; transform-origin:center}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)} 97%{transform:scaleY(.1)}}
+.art g[class^="mood-"]{transform-box:fill-box; transform-origin:50% 100%; animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateY(-1.5px)}}
+.art g.mood-celebrate{animation:hop .45s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-7px)}}
+.art g.mood-angry{animation:shake .25s linear infinite}
+@keyframes shake{25%{transform:translateX(-2px)} 75%{transform:translateX(2px)}}
+.art g.mood-drunk{animation:sway 1.5s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-9deg)} to{transform:rotate(9deg)}}
+.art .walk-in{animation:walkIn linear both}
+@keyframes walkIn{from{transform:translateX(-70px); opacity:0} 40%{opacity:1} to{transform:none; opacity:1}}
+.art .walk-out{animation:walkOut linear both}
+@keyframes walkOut{to{transform:translateX(-70px); opacity:0}}
+.art .leg-a{animation:legSwing .28s ease-in-out infinite alternate}
+.art .leg-b{animation:legSwing .28s ease-in-out infinite alternate-reverse}
+.art .drop{animation:drip 1.4s ease-in infinite}
+@keyframes drip{70%{transform:translateY(5px)} 100%{opacity:0}}
+
+/* equipe atrás do balcão */
+.bar-floor{position:relative; flex:0 0 clamp(64px,13vh,112px); display:flex; align-items:flex-end; justify-content:center; gap:6px; margin:0 -10px}
+body.bar-page #staffLayer{position:static; display:flex; gap:6px; align-items:flex-end; height:100%}
+.bar-floor .staff-fig, body.bar-page .bar-floor .bartender{
+  position:relative; inset:auto; transform:none; height:100%; display:flex; flex-direction:column; align-items:center;
+}
+.bar-floor svg{height:100%; min-height:0; flex:1; width:auto; aspect-ratio:96/170; overflow:visible}
+.bar-floor small{
+  position:absolute; bottom:2px; z-index:3; white-space:nowrap; font:900 .56rem var(--mono);
+  color:#2a1503; background:#ffd54f; border-radius:99px; padding:1px 6px;
+}
+.bar-floor .staff-waiter{animation:waiterStroll 7s ease-in-out infinite}
+@keyframes waiterStroll{50%{transform:translateX(-36px)}}
+body.bar-page .bar-floor .bartender.serving{animation:serveHop .55s ease-out}
+@keyframes serveHop{40%{transform:translateY(-10px) rotate(-5deg)}}
+body.bar-page .bar-floor .bar-counter{position:absolute; left:0; right:0; bottom:0; height:26%; z-index:2; margin:0}
+body.bar-page .bar-empty{bottom:45%}
+.queue-badge{top:auto; bottom:40%}
+body.bar-page #queueLayer .queue-fig{
+  position:absolute; left:calc(4px + var(--i)*22px); top:auto; bottom:22%; width:34px; height:56px; animation:none;
+}
+.queue-fig svg{width:100%; height:100%}
+
+/* barra de botões compacta */
+body.bar-page .bar-toolbar{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px}
+body.bar-page .bar-toolbar .chip, body.bar-page .bar-toolbar .btn{
+  min-height:0; width:auto; flex:0 0 auto; padding:5px 10px; font-size:.76rem; line-height:1.2; border-radius:8px; white-space:nowrap;
+}
+body.bar-page .bar-toolbar .serve-batch{margin-left:auto}
+body.bar-page .bar-toolbar .serve-next{max-width:260px; overflow:hidden; text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){.art *, .bar-floor *{animation:none!important}}
+/* celular em pé: o salão precisa de altura própria */
+@media (orientation:portrait){
+  .bar-floor{flex-basis:54px; justify-content:safe center; overflow:hidden; gap:2px}
+  body.bar-page #staffLayer{gap:0}
+  .bar-floor small{display:none}
+  body.bar-page .bar-scene{min-height:300px}
+  body.bar-page .bar-page-section{overflow-y:auto}
+  body.bar-page .bar-layout{flex:0 0 auto}
+}
+body.bar-page .bar-door{display:none}
+@media (orientation:portrait){
+  body.bar-page .salon-wrap{flex:0 0 auto}
+  body.bar-page .salon-wrap .bar-scene{flex:0 0 auto; height:380px}
+  body.bar-page .flow-factors{display:none}
+}
+/* fila: placa no alto e bonecos ao lado do balcão, sem cobrir as mesas */
+.queue-badge{top:8px; bottom:auto; left:8px; font-size:.7rem; padding:3px 9px}
+body.bar-page #queueLayer .queue-fig{bottom:4px; width:28px; height:46px; left:calc(4px + var(--i)*18px)}
+@media (orientation:portrait){
+  body.bar-page .bar-customers{grid-template-columns:repeat(2,minmax(0,1fr))!important; grid-template-rows:none!important; grid-auto-rows:minmax(0,1fr)}
+  body.bar-page .bar-customers.dense{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  body.bar-page .neon-sign{margin:0 0 0 90px; font-size:.95rem}
+}
+body.bar-page .bar-customers .stage .customer .bubble{font-size:clamp(12px,8cqw,17px)}
+/* casa grande: mesas com tamanho mínimo legível; o salão rola se precisar */
+body.bar-page #sceneSlot{display:flex; flex-direction:column; overflow-y:auto; overscroll-behavior:contain}
+body.bar-page .bar-customers.dense{flex:1 0 auto; grid-template-rows:none!important; grid-auto-rows:minmax(108px,1fr)}
+@media (orientation:landscape){ .bar-scene:has(.dense) .bar-floor{flex-basis:clamp(56px,9vh,84px)} }
