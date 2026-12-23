@@ -1,0 +1,128 @@
+/* ===== V17 (23/12/2026): jogabilidade no computador =====
+   Só vale com mouse e janela larga; o celular (mobile.css) não muda.
+   - botões de servir juntos, grandes, logo abaixo do salão (perto de onde se clica)
+   - avisos no canto do salão, nunca por cima de botão
+   - abas com o nome inteiro, em cima do painel; lista de estoque mais enxuta
+   - faixa de movimento numa linha; pedidos legíveis; atalhos à vista */
+.serve-dock,.help-chip{display:none}
+@media (min-width:761px) and (pointer:fine){
+  /* ---- barra de cima: só controles do jogo ---- */
+  body.bar-page .bar-toolbar{flex-wrap:nowrap; gap:6px}
+  body.bar-page .bar-toolbar .chip{padding:6px 11px; font-size:.8rem}
+  body.bar-page .help-chip{display:inline-flex}
+  body.bar-page #barResetTop{margin-left:auto; opacity:.8}
+  body.bar-page #barResetTop:hover{opacity:1}
+
+  /* ---- doca de ação embaixo do salão ---- */
+  body.bar-page .salon-wrap{position:relative}
+  body.bar-page .serve-dock{
+    display:flex; flex:0 0 auto; gap:8px; align-items:stretch; margin-top:8px;
+  }
+  body.bar-page .serve-dock .chip, body.bar-page .serve-dock .btn{
+    min-height:48px; margin:0; padding:8px 14px; border-radius:12px; font-size:.95rem;
+    white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    max-width:none; overflow:hidden; text-overflow:ellipsis;
+  }
+  body.bar-page .serve-dock #barCleanBtn{flex:0 0 auto}
+  body.bar-page .serve-dock #barServeBatch{flex:1 1 0; min-width:0; margin-left:0}
+  body.bar-page .serve-dock #barServeNext{flex:2 1 0; min-width:0; font-size:1.02rem}
+  body.bar-page .serve-dock #barOpenDay{display:none}
+  body.bar-page .serve-dock #barOpenDay.ready{display:inline-flex; flex:2 1 0; font-size:1.05rem}
+  body.bar-page.day-closed .serve-dock #barServeBatch,
+  body.bar-page.day-closed .serve-dock #barServeNext{display:none}
+  body.bar-page .serve-dock kbd{font-size:.72rem}
+
+  /* dia fechado: aviso grande no salão; clicar no salão (ou N) abre o dia */
+  body.bar-page.day-closed .open-day-hint{
+    display:flex; position:absolute; inset:0; z-index:20; pointer-events:none;
+    align-items:center; justify-content:center; text-align:center; padding:20px;
+    background:rgba(23,16,43,.6); color:#ffe9c9; font-weight:900; font-size:1.5rem; line-height:1.4;
+    text-shadow:0 0 14px rgba(55,214,122,.7); animation:bubblePulse 1.4s ease-in-out infinite;
+  }
+  body.bar-page.day-closed .bar-scene{cursor:pointer}
+  body.bar-page .bar-scene{position:relative}
+
+  /* ---- avisos: canto de baixo do salão, em cima do balcão ---- */
+  body.bar-page .bar-toasts{
+    position:absolute; top:auto; left:auto; right:10px; bottom:64px; z-index:30; align-items:flex-end;
+    width:min(380px,60%); max-height:none; margin:0; pointer-events:none;
+    display:flex; flex-direction:column; gap:4px;
+  }
+  body.bar-page .bar-toast{padding:5px 11px; font-size:.82rem; line-height:1.3; opacity:.96}
+  body.bar-page .bar-toast:not(:nth-last-child(-n+2)){display:none}
+
+  /* ---- faixa de movimento numa linha ---- */
+  .flow-strip{flex-wrap:nowrap; gap:12px; padding:4px 10px; font-size:.8rem}
+  .flow-main{flex:0 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block}
+  .flow-main small{display:none}
+  .flow-factors{flex:1 1 auto; min-width:0; flex-wrap:nowrap; overflow:hidden; gap:12px;
+    -webkit-mask-image:linear-gradient(90deg,#000 88%,transparent); mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .flow-strip .small-btn{padding:5px 10px; font-size:.76rem; white-space:nowrap}
+  .alert-strip{margin-bottom:6px}
+
+  /* ---- painel: abas com o nome inteiro, em cima ---- */
+  body.bar-page .side-wrap{flex-direction:column; gap:6px; width:clamp(340px,30vw,460px)}
+  body.bar-page .side-wrap .bar-tabs{
+    order:1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; overflow:visible;
+  }
+  body.bar-page .side-wrap .bar-tab{
+    width:auto; min-height:38px; flex-direction:row; justify-content:center; gap:5px;
+    padding:5px 6px; font-size:.74rem; line-height:1.15; white-space:normal; text-align:center;
+  }
+  body.bar-page .side-wrap .bar-tab.active{box-shadow:0 0 0 2px #ffb340 inset}
+  body.bar-page .side-wrap .bar-tab kbd{font-size:.62rem; flex:0 0 auto}
+  body.bar-page .side-wrap .bar-tab-panel{
+    order:2; width:auto; flex:1 1 auto; min-height:0; max-height:none; padding:6px 10px;
+  }
+  body.panel-closed .side-wrap .bar-tab-panel{display:block}
+  /* lista enxuta: nome e números numa linha, botões numa linha só */
+  body.bar-page .bar-tab-panel .row{gap:6px; padding:8px 2px}
+  body.bar-page .bar-tab-panel .row .info{min-width:0; flex:1 1 100%}
+  body.bar-page .bar-tab-panel .row .desc{font-size:.78rem; line-height:1.35}
+  body.bar-page .bar-tab-panel .row .actions{gap:5px; flex-wrap:wrap; width:100%}
+  body.bar-page .bar-tab-panel .row .actions:empty{display:none}
+  body.bar-page .bar-tab-panel .small-btn{padding:5px 8px; font-size:.74rem; border-radius:7px}
+  body.bar-page .bar-tab-panel .small-btn:hover:not(:disabled){filter:brightness(1.18)}
+  /* − preço / + preço viram botões pequenos ao lado do preço; compras numa linha */
+  body.bar-page .bar-tab-panel .small-btn[data-act="price-down"],
+  body.bar-page .bar-tab-panel .small-btn[data-act="price-up"]{
+    font-size:0; width:30px; padding:4px 0; text-align:center;
+  }
+  body.bar-page .bar-tab-panel .small-btn[data-act="price-down"]::before{content:"−"; font-size:.95rem}
+  body.bar-page .bar-tab-panel .small-btn[data-act="price-up"]::before{content:"+"; font-size:.95rem}
+  body.bar-page .bar-tab-panel .small-btn[data-act="buy10"],
+  body.bar-page .bar-tab-panel .small-btn[data-act="buy50"]{white-space:nowrap; padding:5px 7px; font-size:.7rem}
+  body.bar-page .bar-tab-panel .row .actions [data-act="buy10"]{margin-left:auto}
+  body.bar-page .bar-tab-panel .row .name.locked + .desc{display:inline; margin-left:6px}
+  body.bar-page .bar-tab-panel .row:has(.name.locked){padding:4px 2px; opacity:.7}
+  body.bar-page .bar-tab-panel .row:has(.name.locked) .name{display:inline; font-size:.82rem}
+
+  /* ---- pedidos legíveis: selo fora do balão, nome inteiro sempre que der ---- */
+  body.bar-page .stage .customer .bubble{font-size:clamp(11px,7.2cqw,16px); padding:1cqw 2cqw}
+  body.bar-page .stage .customer .bubble{
+    margin-top:12px; white-space:normal; text-align:center; line-height:1.15; border-radius:12px;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere;
+  }
+  body.bar-page .stage .customer .prio,
+  body.bar-page .stage .customer.side-1 .prio{
+    top:0; left:50%; right:auto; transform:translateX(-50%); font-size:.64rem; padding:0 6px; line-height:15px;
+  }
+  body.bar-page .stage .customer:hover .bubble{filter:brightness(1.1); box-shadow:0 0 0 2px #fff8e1}
+  body.bar-page .stage .customer.selected{background:rgba(77,195,255,.22); box-shadow:0 0 0 2px #4dc3ff inset}
+
+  /* janelas (tutorial, fechamento do dia) cabem na tela e rolam se precisar */
+  .modal{max-height:calc(100dvh - 24px); overflow-y:auto; overscroll-behavior:contain}
+
+  /* telas baixas de notebook (768px de altura ou menos) */
+  @media (max-height:760px){
+    body.bar-page .play-head{margin-bottom:4px}
+    body.bar-page .stat{padding:3px 9px; font-size:.82rem}
+    body.bar-page .bar-toolbar{margin-bottom:4px}
+    body.bar-page .bar-toolbar .chip{padding:4px 9px; font-size:.76rem}
+    .day-progress{margin-bottom:4px}
+    body.bar-page .serve-dock{margin-top:6px}
+    body.bar-page .serve-dock .chip, body.bar-page .serve-dock .btn{min-height:42px; padding:6px 12px}
+    body.bar-page .side-wrap .bar-tab{min-height:32px}
+    body.bar-page .bar-toasts{bottom:52px}
+  }
+}

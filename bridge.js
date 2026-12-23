@@ -14,6 +14,9 @@
   const touchUi = () => window.matchMedia("(max-width:760px), (pointer:coarse)").matches;
   // Celular em pé: abas viram uma gaveta que abre por cima do salão
   const sheetUi = () => window.matchMedia("(max-width:760px) and (orientation:portrait)").matches;
+  // Computador: mouse e janela larga (botões de servir numa doca embaixo do salão)
+  const DESK_MQ = "(min-width:761px) and (pointer:fine)";
+  const deskUi = () => window.matchMedia(DESK_MQ).matches;
   let dayClosed = false, modalShownAt = 0;
   let py = null, lastTick = 0, modalAct = "", soundOn = true, audioCtx = null;
   let musicLevel = 0, musicPaused = false, autoModal = null;
@@ -121,8 +124,9 @@
     od.classList.toggle("ready", !!s.openDayEnabled);
     dayClosed = !!s.openDayEnabled;
     document.body.classList.toggle("day-closed", dayClosed);
-    if (dayClosed) $("openDayHint").textContent =
-      "☀️ Toque em qualquer lugar para " + s.openDayLabel.replace(/^☀️\s*/, "").toLowerCase();
+    if (dayClosed) $("openDayHint").textContent = deskUi()
+      ? "☀️ Clique no salão ou aperte N para " + s.openDayLabel.replace(/^☀️\s*/, "").toLowerCase()
+      : "☀️ Toque em qualquer lugar para " + s.openDayLabel.replace(/^☀️\s*/, "").toLowerCase();
     if (s.staffHtml !== lastStaff) { lastStaff = s.staffHtml; $("staffLayer").innerHTML = s.staffHtml; }
     if (s.sceneHtml !== null) $("sceneSlot").innerHTML = s.sceneHtml;
     if (s.panelHtml !== null) {
@@ -228,8 +232,38 @@
     $("tutorialBtn").after(tap);
   }
 
+  // Peças da versão de computador: doca de servir embaixo do salão e botão de atalhos
+  function installDesktopUi() {
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "desktop.css";
+    document.head.appendChild(css);
+    const dock = document.createElement("div");
+    dock.className = "serve-dock"; dock.id = "serveDock";
+    dock.setAttribute("role", "group"); dock.setAttribute("aria-label", "Servir");
+    $("barScene").after(dock);
+    const help = document.createElement("button");
+    help.className = "chip help-chip"; help.id = "barHelp"; help.type = "button";
+    help.title = "Ver todos os atalhos de teclado (?)";
+    help.innerHTML = "⌨ Atalhos <kbd>?</kbd>";
+    $("barResetTop").before(help);
+    const place = () => {
+      const tb = document.querySelector(".bar-toolbar");
+      if (deskUi()) {
+        dock.append($("barOpenDay"), $("barCleanBtn"), $("barServeBatch"), $("barServeNext"));
+      } else if ($("barServeNext").parentElement === dock) {
+        $("barResetTop").before($("barOpenDay"), $("barCleanBtn"));
+        tb.append($("barServeBatch"), $("barServeNext"));
+        help.before($("barOpenDay"), $("barCleanBtn"));
+      }
+    };
+    place();
+    const mq = window.matchMedia(DESK_MQ);
+    if (mq.addEventListener) mq.addEventListener("change", place);
+  }
+
   function bindUi() {
     installMobileUi();
+    installDesktopUi();
     const speeds = [...document.querySelectorAll(".speed-btn")].map(b => +b.dataset.speed);
     document.querySelectorAll(".speed-btn").forEach(b =>
       b.addEventListener("pointerdown", e => {
@@ -319,6 +353,11 @@
     });
     // Dia fechado no celular: tocar em qualquer lugar livre da tela abre o próximo dia
     document.addEventListener("click", e => {
+      if (dayClosed && deskUi() && e.target.closest("#barScene") &&
+          $("modalBackdrop").classList.contains("hidden") &&
+          $("tutorialBackdrop").classList.contains("hidden") &&
+          $("mgmtOverlay").classList.contains("hidden") &&
+          !e.target.closest("button, a, [data-act]")) { call("py_action", "open-day", -1); return; }
       if (!dayClosed || !touchUi()) return;
       if (!$("modalBackdrop").classList.contains("hidden") ||
           !$("tutorialBackdrop").classList.contains("hidden") ||
@@ -358,6 +397,26 @@
     if (!document.documentElement.requestFullscreen) $("barFullscreen").hidden = true;  // iPhone não tem tela cheia
     $("barFullscreen").addEventListener("click", toggleFullscreen);
     $("barOpenDay").addEventListener("click", () => call("py_action", "open-day", -1));
+    const showHelp = () => {
+      showModal("⌨ Atalhos de teclado",
+        "S ou Espaço — servir o próximo (mais impaciente, selo 1º)\n" +
+        "B — servir em lote (3 mais urgentes)\n" +
+        "A / D — escolher cliente anterior / próximo\n" +
+        "Enter — servir o cliente escolhido\n" +
+        "L — limpar o bar\nP — pausar / continuar\n" +
+        "1, 2, 3, 5 ou + / − — velocidade do jogo\n" +
+        "V — tela cheia\n" +
+        "N — abrir o próximo dia (só após o fechamento, às 2h)\n" +
+        "H — happy hour (R$ 80, enche a casa por 2h de jogo)\n" +
+        "G — resgatar todos os prêmios esperando (metas + concursos)\n" +
+        "Q / W — aba anterior / próxima\n" +
+        "E — Estoque · F — Equipe (funcionários)\n" +
+        "M — Melhorias · R — Produção · T — Metas · C — Concursos\n" +
+        "0 — reiniciar o bar do zero (com confirmação)\n? — esta ajuda\n\n" +
+        "O mouse e o toque continuam funcionando em todos os botões.",
+        "Entendi", "");
+    };
+    $("barHelp").addEventListener("click", showHelp);
     document.addEventListener("keydown", e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target && e.target.tagName) || "";
@@ -375,23 +434,7 @@
       }
       if (e.key === "Escape") { toggleMgmt(false); return; }
       if (e.key === "?") {
-        showModal("⌨ Atalhos de teclado",
-          "S ou Espaço — servir o próximo (mais impaciente, selo 1º)\n" +
-          "B — servir em lote (3 mais urgentes)\n" +
-          "A / D — escolher cliente anterior / próximo\n" +
-          "Enter — servir o cliente escolhido\n" +
-          "L — limpar o bar\nP — pausar / continuar\n" +
-          "1, 2, 3, 5 ou + / − — velocidade do jogo\n" +
-          "V — tela cheia\n" +
-          "N — abrir o próximo dia (só após o fechamento, às 2h)\n" +
-          "H — happy hour (R$ 80, enche a casa por 2h de jogo)\n" +
-          "G — resgatar todos os prêmios esperando (metas + concursos)\n" +
-          "Q / W — aba anterior / próxima\n" +
-          "E — Estoque · F — Equipe (funcionários)\n" +
-          "M — Melhorias · R — Produção · T — Metas · C — Concursos\n" +
-          "0 — reiniciar o bar do zero (com confirmação)\n? — esta ajuda\n\n" +
-          "O mouse e o toque continuam funcionando em todos os botões.",
-          "Entendi", "");
+        showHelp();
         return;
       }
       if (e.key === "0") { askReset(); return; }
